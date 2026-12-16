@@ -1,4 +1,4 @@
-# Telar · Asistente de investigación — versión 1.1.0-rc2 (versión de prueba)
+# Telar · Asistente de investigación — versión 1.1.0-rc3 (versión de prueba)
 
 Un desarrollo de Demián Suárez · CONICET – SCyT Chubut – UNPSJB – INSHIS
 

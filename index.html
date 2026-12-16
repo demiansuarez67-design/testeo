@@ -104,6 +104,9 @@ body.pr-open{overflow:hidden}
 mark.cita-mk{background:rgba(196,154,44,.38);color:inherit;border-radius:2px;padding:0 1px}
 mark.cita-mk.cita-flash{background:rgba(181,83,60,.42)}
 @media (max-width:760px){ .tr-doc{padding:18px 16px 24px 34px;font-size:1rem} .tr-n{left:-28px;width:22px} }
+button.bib-chip{cursor:pointer;font:inherit;font-size:.75rem;line-height:1.5;border:1px solid transparent;color:inherit}
+button.bib-chip:hover{border-color:var(--teal-d);color:var(--teal-text)}
+.bib-colbanner{margin:4px 0 8px;padding:7px 12px;border-radius:8px;background:var(--teal-wash, #e8f1f0);font-size:.86rem;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 #test-bar{background:#C49A2C;color:#16232E;text-align:center;font-size:.85rem;font-weight:600;padding:6px 12px;line-height:1.35}
 #test-bar span{font-weight:400}
 #update-bar{position:sticky;top:0;z-index:60;background:var(--teal-d);color:#fff;box-shadow:0 3px 14px rgba(0,0,0,.3)}
@@ -702,17 +705,20 @@ body.telar-welcome #empty-msg .acts{display:none}
   <div class="main-panel" id="panel-codigos" role="tabpanel" aria-labelledby="tab-codigos" hidden>
   <div class="card" style="padding:12px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" class="go" id="cd-btn">📖 Codificar con diccionario</button><span class="hint" style="margin:0">Reglas de palabras que proponen códigos en relatos y entrevistas, para revisar y aplicar.</span></div>
   <section class="card" id="cb-section" style="display:none">
-    <h2 id="cb-title">Sistema de códigos</h2>
+    <h2 id="cb-title" data-fold="cb" title="Mostrar u ocultar esta sección" style="cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none"><span class="fold-caret" id="cb-caret" aria-hidden="true">▾</span> Sistema de códigos</h2>
+    <div id="cb-body">
     <p class="hint helptext" data-help-for="cb-title">Los códigos que asignás en las solapas Textos y Entrevistas (con "✎ Codificar"). Podés ordenarlos en jerarquía (un código dentro de otro), cambiarles el color, escribir su definición —que va al anexo como libro de códigos— o fusionar dos códigos en uno. Los cambios se aplican a todas las codificaciones. El sistema de códigos se guarda en el proyecto y viaja con el perfil, para que un equipo use los mismos códigos.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="go" id="cb-new">+ Nuevo código</button>
       <button type="button" class="mini-export" id="cb-xlsx">⭳ Libro de códigos (Excel)</button>
     </div>
     <div id="cb-tree" class="tablewrap"></div>
+    </div>
   </section>
 
   <section class="card" id="team-section" style="display:none">
-    <h2 id="team-title">Trabajo en equipo</h2>
+    <h2 id="team-title" data-fold="team" title="Mostrar u ocultar esta sección" style="cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none"><span class="fold-caret" id="team-caret" aria-hidden="true">▾</span> Trabajo en equipo</h2>
+    <div id="team-body">
     <p class="hint helptext" data-help-for="team-title">Para codificar en equipo: cada persona carga las mismas transcripciones y relatos, codifica en su computadora y exporta su codificación. Ese archivo no contiene texto, solo qué códigos se pusieron y dónde, así que las entrevistas no circulan. Con la codificación de otra persona podés medir cuánto coinciden (kappa de Cohen), revisar y resolver los desacuerdos, o sumarla a la tuya. Para compartir también el sistema de códigos con sus definiciones, usá el perfil del proyecto (⚙ Configurar proyecto).</p>
     <div class="adv-controls"><div class="field" style="min-width:240px"><label>Tu nombre como codificador/a</label><input type="text" id="team-coder" placeholder="ej. Codificadora A"></div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -720,6 +726,7 @@ body.telar-welcome #empty-msg .acts{display:none}
       <label class="go" style="cursor:pointer">Cargar la codificación de otra persona<input type="file" id="team-import" accept=".json" style="display:none"></label>
     </div>
     <div id="team-result"></div>
+    </div>
   </section>
 
   <div class="empty-state" id="codigos-empty"><svg class="thread" viewBox="0 0 150 46" aria-hidden="true"><path d="M4 26 C 18 18, 24 12, 32 14 S 50 34, 62 32 S 82 10, 92 12 S 112 32, 122 30 S 140 18, 146 20" fill="none" stroke="var(--rust)" stroke-width="4" stroke-linecap="round"/></svg><h3>Todavía no hay material para codificar</h3><p>Cargá relatos (sus tópicos funcionan como códigos), entrevistas o una matriz de codificación exportada de Atlas.ti, NVivo o MAXQDA.</p><div class="acts"><button type="button" class="go" data-act="upload">Cargar archivos</button></div></div>
@@ -745,7 +752,8 @@ body.telar-welcome #empty-msg .acts{display:none}
     </div>
   </section>
   <section class="card" id="words-section" style="display:none">
-    <h2>Análisis de palabras</h2>
+    <h2 id="words-toggle" data-fold="words" title="Mostrar u ocultar esta sección" style="cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none"><span class="fold-caret" id="words-caret" aria-hidden="true">▾</span> Análisis de palabras</h2>
+    <div id="words-body">
     <p class="hint">Frecuencias de palabras, cada palabra en su contexto y palabras características de cada grupo (tópico, año, entrevista, hablante), sobre los relatos o las entrevistas. Con seudónimos activos, se aplican en todo lo que se muestra o exporta.</p>
     <div class="adv-controls">
       <div class="field"><label>Fuente</label><select id="wa-source"></select></div>
@@ -761,9 +769,11 @@ body.telar-welcome #empty-msg .acts{display:none}
       <label class="hint" style="margin:0;flex:1;min-width:200px">Excluir también <input type="text" id="wa-excl" placeholder="palabras separadas por coma" style="width:100%"></label>
     </div>
     <div id="wa-out"></div>
+    </div>
   </section>
   <section class="card" id="mind-section" style="display:none">
-    <h2>Mapa mental</h2>
+    <h2 id="mind-toggle" data-fold="mind" title="Mostrar u ocultar esta sección" style="cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none"><span class="fold-caret" id="mind-caret" aria-hidden="true">▾</span> Mapa mental</h2>
+    <div id="mind-body">
     <p class="hint">Un diagrama con el tema en el centro y sus ramas alrededor, armado a partir de los archivos del proyecto: el sistema de códigos, los tópicos de los relatos con sus actores, una palabra con las que la acompañan en los textos, o dos columnas de una base de datos.</p>
     <div class="adv-controls">
       <div class="field"><label>A partir de</label><select id="mm-src"></select></div>
@@ -772,6 +782,7 @@ body.telar-welcome #empty-msg .acts{display:none}
       <button class="go" id="mm-run" style="align-self:flex-end">Armar el mapa</button>
     </div>
     <div id="mm-out"></div>
+    </div>
   </section>
   </div>
 
@@ -794,8 +805,9 @@ body.telar-welcome #empty-msg .acts{display:none}
     </div>
   </section>
   <section class="card" id="citas-section" hidden>
-    <h2>Citas<span id="citas-count" style="color:var(--sub);font-weight:400;font-size:.9rem"></span></h2>
-    <p class="hint">Las citas textuales que guardaste desde los PDF, con su página. Se copian listas para pegar, se llevan al informe y se codifican con los mismos códigos de las entrevistas y los textos (en Códigos aparecen como «Citas de bibliografía»).</p>
+    <h2 id="citas-toggle" data-fold="citas" title="Mostrar u ocultar esta sección" style="cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none"><span class="fold-caret" id="citas-caret" aria-hidden="true">▾</span> Citas<span id="citas-count" style="color:var(--sub);font-weight:400;font-size:.9rem"></span></h2>
+    <div id="citas-body">
+    <p class="hint">Las citas textuales que guardaste desde los PDF, los Word, las páginas web o a mano, con su ubicación. Si elegís una colección arriba, se muestran solo las citas de sus referencias. Se copian listas para pegar, se llevan al informe y se codifican con los mismos códigos de las entrevistas y los textos (en Códigos aparecen como «Citas de bibliografía»).</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0">
       <input type="search" id="citas-q" placeholder="Buscar en las citas, notas y códigos" aria-label="Buscar en las citas" style="flex:1;min-width:200px">
       <select id="citas-ref" aria-label="Filtrar por referencia"></select>
@@ -805,6 +817,7 @@ body.telar-welcome #empty-msg .acts{display:none}
       <button type="button" class="mini-export" id="citas-copy">Copiar las visibles</button>
     </div>
     <div id="citas-list"></div>
+    </div>
   </section>
   </div>
 
@@ -877,7 +890,7 @@ body.telar-welcome #empty-msg .acts{display:none}
 
 <script>
 // ===== Versión de Telar (al publicar una nueva, cambiar acá y en sw.js) =====
-const APP_VERSION = '1.1.0-rc2';
+const APP_VERSION = '1.1.0-rc3';
 // Guía de uso incluida con la app: al publicar una guía nueva, reemplazar guia-de-uso.pdf y cambiar GUIA_VERSION (también en sw.js)
 const GUIA_VERSION = '1.0.0.1';
 const GUIA_URL = './guia-de-uso.pdf?v=' + GUIA_VERSION;
@@ -10950,6 +10963,21 @@ document.getElementById('codes-toggle').addEventListener('click', ()=>{
 });
 /* ===== ANÁLISIS DE CÓDIGOS (fin) ===== */
 
+/* --- Secciones plegables (Sistema de códigos, Trabajo en equipo, Análisis de palabras, Mapa mental, Citas) --- */
+function foldState(){ try{ return JSON.parse(localStorage.getItem(lsKey('telar_folds'))||'{}'); }catch(e){ return {}; } }
+function setFold(key, open, save){
+  setCollapsibleState(key+'-body', key+'-caret', 'block', open);
+  const h = document.querySelector('[data-fold="'+key+'"]'); if(h) h.setAttribute('aria-expanded', String(open));
+  if(save){ const st = foldState(); st[key] = open ? 1 : 0; try{ localStorage.setItem(lsKey('telar_folds'), JSON.stringify(st)); }catch(e){} }
+}
+document.querySelectorAll('[data-fold]').forEach(h=>{
+  const key = h.dataset.fold, st = foldState();
+  h.setAttribute('tabindex','0'); h.setAttribute('aria-controls', key+'-body');
+  const toggle = ()=>setFold(key, document.getElementById(key+'-body').style.display==='none', true);
+  h.addEventListener('click', e=>{ if(e.target.closest('.help-btn')) return; toggle(); });
+  h.addEventListener('keydown', e=>{ if(e.target!==h) return; if(e.key==='Enter' || e.key===' '){ e.preventDefault(); toggle(); } });
+  setFold(key, st[key]!==0, false);
+});
 /* ===== BIBLIOGRAFÍA: funciones puras (inicio) ===== */
 let references = []; // [{id,tipo,autores,editores,anio,fecha,titulo,fuente,volumen,numero,paginas,edicion,editorial,detalle,enlace,inReport}]
 
@@ -11721,7 +11749,8 @@ function bibVisible(){ const all = bibSorted(references);
   if(!bibColFilter) return all;
   if(bibColFilter==='__none__') return all.filter(r=>!(r.colecciones||[]).length);
   return all.filter(r=>(r.colecciones||[]).includes(bibColFilter)); }
-function bibColChips(r){ return (r.colecciones||[]).map(c=>`<span class="bib-chip">🗂 ${esc(c)}</span>`).join(' '); }
+function bibColChips(r){ return (r.colecciones||[]).map(c=>`<button type="button" class="bib-chip" data-bib-colchip="${esc(c)}" title="Ver solo la colección «${esc(c)}»">🗂 ${esc(c)}</button>`).join(' '); }
+function bibInCurrentCol(r){ if(!bibColFilter) return true; if(bibColFilter==='__none__') return !(r.colecciones||[]).length; return (r.colecciones||[]).includes(bibColFilter); }
 function openBibCollectionsFor(r){
   const cols = bibCollections();
   showModal('Colecciones de esta referencia', `<p class="hint">${bibFormatAPA(r)}</p>
@@ -11914,6 +11943,7 @@ function renderBibliography(){
   const list = bibVisible();
   const cnt = document.getElementById('bib-count'); if(cnt) cnt.textContent = all.length ? ' ('+all.length+')' : '';
   const bb = document.getElementById('bib-body'); if(bb) bb.classList.toggle('bib-empty', !all.length);
+  if(all.length && !list.length){ /* la colección quedó vacía */ }
   if(!all.length){ wrap.innerHTML = '<div class="empty-state"><svg class="thread" viewBox="0 0 150 46" aria-hidden="true"><path d="M4 26 C 18 18, 24 12, 32 14 S 50 34, 62 32 S 82 10, 92 12 S 112 32, 122 30 S 140 18, 146 20" fill="none" stroke="var(--rust)" stroke-width="4" stroke-linecap="round"/></svg><h3>Todavía no hay referencias</h3><p>Sumá los textos con los que trabajás: Telar lee el PDF o el Word y completa autor, año y título. También podés agregar el enlace de una página o de un video.</p><div class="acts"><button type="button" class="go" data-bib-proxy="pdf">📄 Subir PDF o Word</button><button type="button" class="go btn-sec" data-bib-proxy="link">🔗 Agregar enlace</button><button type="button" class="go btn-sec" data-bib-proxy="new">✍ Cargar a mano</button></div></div>'; bar.innerHTML = ''; return; }
   const marked = all.filter(r=>r.inReport).length;
   bar.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0 4px">
@@ -11926,7 +11956,7 @@ function renderBibliography(){
     <button type="button" class="mini-export" data-bib-bar="colmgr" style="font-size:.8rem;padding:6px 10px">🗂 Colecciones…</button>
     <button type="button" class="mini-export" data-bib-bar="markall" style="font-size:.8rem;padding:6px 10px">Marcar las visibles</button>
     <button type="button" class="mini-export" data-bib-bar="marknone" style="font-size:.8rem;padding:6px 10px">Desmarcar todas</button>
-  </div><p class="hint" style="margin:0 0 6px">La casilla de cada referencia define cuáles entran al informe y a la copia; al exportar se elige entre todas, las marcadas o una colección.${bibColFilter ? ` Se muestran ${list.length} de ${all.length}.` : ''}</p>${bibPdfStatsHtml()}`;
+  </div><p class="hint" style="margin:0 0 6px">La casilla de cada referencia define cuáles entran al informe y a la copia; al exportar se elige entre todas, las marcadas o una colección.${bibColFilter ? ` Se muestran ${list.length} de ${all.length}.` : ''}</p>${bibColFilter ? `<div class="bib-colbanner">Colección: <strong>${bibColFilter==='__none__' ? 'sin colección' : esc(bibColFilter)}</strong> · ${list.length} de ${all.length} referencias, y solo sus citas <button type="button" class="mini-export" data-bib-bar="colall" style="font-size:.78rem;padding:4px 9px;margin-left:6px">Ver todas</button></div>` : ''}${bibPdfStatsHtml()}`;
   wrap.innerHTML = list.map(r=>`<div class="bib-item" style="padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start">
     <input type="checkbox" data-bib-inc="${r.id}" ${r.inReport?'checked':''} title="Incluir en el informe" style="margin-top:4px">
     <div style="flex:1;min-width:0">
@@ -12027,6 +12057,8 @@ document.getElementById('bib-list-bar').addEventListener('click', async e=>{
   }
 });
 document.getElementById('bib-list-bar').addEventListener('change', e=>{ if(e.target.id==='bib-col-filter'){ bibColFilter = e.target.value; renderBibliography(); } });
+document.getElementById('bib-list-bar').addEventListener('click', e=>{ if(e.target.closest('[data-bib-bar="colall"]')){ bibColFilter = ''; renderBibliography(); } });
+document.getElementById('bib-list').addEventListener('click', e=>{ const ch = e.target.closest('[data-bib-colchip]'); if(!ch) return; bibColFilter = ch.dataset.bibColchip; renderBibliography(); document.getElementById('bib-list-bar').scrollIntoView({block:'nearest'}); });
 renderBibliography();
 /* ===== BIBLIOGRAFÍA: interfaz (fin) ===== */
 /* ===== LECTOR DE PDF CON CITAS (1.1) — inicio =====
@@ -12406,10 +12438,10 @@ function pdfAskFile(r, opts){
 let citasQuery = '', citasRefFilter = '';
 function renderCitasSection(){
   const sec = document.getElementById('citas-section'); if(!sec) return;
-  const all = allCitas();
-  sec.hidden = !all.length && !references.some(r=>r.pdf);
+  const total = allCitas(), all = total.filter(x=>bibInCurrentCol(x.r));
+  sec.hidden = !total.length && !references.some(r=>r.pdf || r.doc);
   const cnt = document.getElementById('citas-count'); if(cnt) cnt.textContent = all.length ? ' ('+all.length+')' : '';
-  const refsWith = bibSorted(references).filter(r=>(r.citas||[]).length);
+  const refsWith = bibSorted(references).filter(r=>(r.citas||[]).length && bibInCurrentCol(r));
   if(citasRefFilter && !refsWith.some(r=>r.id===citasRefFilter)) citasRefFilter = '';
   const sel = document.getElementById('citas-ref');
   if(sel) sel.innerHTML = `<option value="">Todas las referencias</option>` + refsWith.map(r=>`<option value="${r.id}" ${citasRefFilter===r.id ? 'selected' : ''}>${esc(bibInText(r))} (${r.citas.length})</option>`).join('');
@@ -12417,12 +12449,12 @@ function renderCitasSection(){
     .sort((a,b)=>bibSortKey(a.r).localeCompare(bibSortKey(b.r)) || a.c.page-b.c.page);
   const box = document.getElementById('citas-list');
   box.innerHTML = list.length ? list.map(x=>citaCardHtml(x.r, x.c, {withRef:true})).join('')
-    : `<p class="hint">${all.length ? 'Ninguna cita coincide con la búsqueda.' : 'Todavía no hay citas. Abrí un PDF con el botón <strong>Leer</strong> de una referencia, seleccioná un fragmento y tocá <strong>Guardar cita</strong>.'}</p>`;
+    : `<p class="hint">${all.length ? 'Ninguna cita coincide con la búsqueda.' : total.length ? 'Las referencias de esta colección todavía no tienen citas.' : 'Todavía no hay citas. Abrí un PDF con el botón <strong>Leer</strong> de una referencia, seleccioná un fragmento y tocá <strong>Guardar cita</strong>.'}</p>`;
   const vis = document.getElementById('citas-vis'); if(vis) vis.textContent = list.length;
   const bar = document.getElementById('citas-bar'); if(bar) bar.style.display = list.length ? 'flex' : 'none';
 }
 function citasVisible(){
-  return allCitas().filter(x=>(!citasRefFilter || x.r.id===citasRefFilter) && citaMatches(x.r, x.c, citasQuery))
+  return allCitas().filter(x=>bibInCurrentCol(x.r) && (!citasRefFilter || x.r.id===citasRefFilter) && citaMatches(x.r, x.c, citasQuery))
     .sort((a,b)=>bibSortKey(a.r).localeCompare(bibSortKey(b.r)) || a.c.page-b.c.page);
 }
 document.getElementById('citas-q').addEventListener('input', e=>{ citasQuery = e.target.value; renderCitasSection(); });

@@ -6,9 +6,11 @@
         "En esos textos las citas se ubican por sección y párrafo, como pide APA: «(Autor, año, sección Título, párr. 2)». Si tenés la versión impresa, podés agregar el número de página.",
         "Al subir una página web guardada, Telar toma el título de la nota (no el título para buscadores), el autor aunque solo figure como «Por…», la fecha, el sitio y el enlace; deja afuera menús, suscripciones, publicidad y «Textos relacionados».",
         "Si no guardaste la página, podés pegar el texto de la nota y citarla igual.",
-        "Cita a mano: para libros en papel, fotocopias o videos, escribís el fragmento y la página, el párrafo o el minuto (ej. 12:34)."
+        "Cita a mano: para libros en papel, fotocopias o videos, escribís el fragmento y la página, el párrafo o el minuto (ej. 12:34).",
+        "Sistema de códigos, Trabajo en equipo, Análisis de palabras, Mapa mental y Citas se pueden contraer y expandir tocando su título; Telar recuerda cómo las dejaste.",
+        "Al elegir una colección en Bibliografía se ven solo sus referencias y sus citas, con un aviso para volver a ver todas. Tocar la etiqueta de colección de una referencia también filtra por esa colección."
       ],
-      "version": "1.1.0-rc2",
+      "version": "1.1.0-rc3",
       "fecha": "16/12/2026"
     },
     {
