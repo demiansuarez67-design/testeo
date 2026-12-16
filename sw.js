@@ -1,6 +1,6 @@
 // Telar: funcionamiento sin conexión.
 // Al publicar una versión nueva, cambiar VERSION (y APP_VERSION en index.html): la app avisa que hay una actualización.
-const VERSION = '1.1.0-rc1';
+const VERSION = '1.1.0-rc2';
 // Prefijo de los nombres guardados en el navegador: 'testeo' en la versión de prueba, 'telar' en la oficial
 const NS = 'testeo';
 // La guía de uso se guarda aparte (no se vuelve a descargar con cada versión de la app, solo cuando cambia GUIA_VERSION)

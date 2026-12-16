@@ -93,6 +93,17 @@ body.pr-open{overflow:hidden}
   .pr-short{display:inline}
   .pr-pages{padding:8px}
 }
+/* lector de textos (Word, páginas web, texto pegado) */
+.tr-wrap{background:var(--bg)}
+.tr-doc{max-width:720px;margin:0 auto;background:var(--panel);padding:28px 40px 40px 56px;border:1px solid var(--line);border-radius:var(--r-l);font-family:'Source Serif 4',Georgia,serif;font-size:1.04rem;line-height:1.65;color:var(--ink)}
+.tr-h{font-family:inherit;margin:1.4em 0 .5em;line-height:1.25;color:var(--ink)}
+.tr-p{position:relative;margin:0 0 .9em}
+.tr-n{position:absolute;left:-40px;width:30px;text-align:right;top:.2em;font-family:'IBM Plex Sans',sans-serif;font-size:.68rem;color:var(--sub);user-select:none;-webkit-user-select:none}
+.tr-quote{border-left:3px solid var(--line-2);padding-left:14px;font-style:italic}
+.tr-row{font-family:'IBM Plex Sans',sans-serif;font-size:.86rem;color:var(--sub);margin:0 0 .3em;border-bottom:1px dotted var(--line)}
+mark.cita-mk{background:rgba(196,154,44,.38);color:inherit;border-radius:2px;padding:0 1px}
+mark.cita-mk.cita-flash{background:rgba(181,83,60,.42)}
+@media (max-width:760px){ .tr-doc{padding:18px 16px 24px 34px;font-size:1rem} .tr-n{left:-28px;width:22px} }
 #test-bar{background:#C49A2C;color:#16232E;text-align:center;font-size:.85rem;font-weight:600;padding:6px 12px;line-height:1.35}
 #test-bar span{font-weight:400}
 #update-bar{position:sticky;top:0;z-index:60;background:var(--teal-d);color:#fff;box-shadow:0 3px 14px rgba(0,0,0,.3)}
@@ -772,7 +783,7 @@ body.telar-welcome #empty-msg .acts{display:none}
     <div id="bib-body">
       <p class="hint helptext" data-help-for="bib-toggle">Subí un PDF o un Word (se leen en tu computadora; el PDF queda guardado en este navegador para leerlo con el botón «Leer» y tomar citas con su página), agregá el enlace de una página web o de un video, o cargá la referencia a mano. Las referencias se pueden agrupar en colecciones por tema. La app arma la cita en APA 7 y las referencias marcadas se pueden sumar al informe. Lo que se detecta del PDF es un borrador: revisalo siempre antes de guardar.</p>
       <div id="bib-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <label class="go" style="cursor:pointer;display:inline-block">📄 Subir PDF o Word<input type="file" id="bib-pdf-input" accept=".pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none"></label> <button type="button" class="go" id="bib-link-btn">🔗 Agregar enlace (web o video)</button>
+        <label class="go" style="cursor:pointer;display:inline-block">📄 Subir PDF, Word o página web<input type="file" id="bib-pdf-input" accept=".pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.odt,.html,.htm,.txt" style="display:none"></label> <button type="button" class="go" id="bib-link-btn">🔗 Agregar enlace (web o video)</button>
         <label class="chk-opt" style="margin-left:4px" title="Solo se envían el DOI o el ISBN encontrados en el PDF"><input type="checkbox" id="bib-online"> Completar desde internet cuando el PDF tenga DOI o ISBN (CrossRef, Open Library)</label>
         <button type="button" class="go" id="bib-new-btn">✍ Cargar a mano</button>
         <span id="bib-msg" class="hint" style="margin:0"></span>
@@ -866,7 +877,7 @@ body.telar-welcome #empty-msg .acts{display:none}
 
 <script>
 // ===== Versión de Telar (al publicar una nueva, cambiar acá y en sw.js) =====
-const APP_VERSION = '1.1.0-rc1';
+const APP_VERSION = '1.1.0-rc2';
 // Guía de uso incluida con la app: al publicar una guía nueva, reemplazar guia-de-uso.pdf y cambiar GUIA_VERSION (también en sw.js)
 const GUIA_VERSION = '1.0.0.1';
 const GUIA_URL = './guia-de-uso.pdf?v=' + GUIA_VERSION;
@@ -4647,7 +4658,7 @@ function qualSegments(sourceKey){
     references.forEach(r=>(r.citas||[]).forEach(c=>{
       const attrs = {'Referencia': bibInText(r), 'Año': String(r.anio||'s. f.')};
       if((r.colecciones||[]).length) attrs['Colección'] = r.colecciones.slice();
-      segs.push({ref:'c:'+r.id+':'+c.id, source:'Bibliografía', doc: bibInText(r), text: c.text, codes: (c.codes||[]).slice(), attrs, when: pdfPageLabel(r, c)});
+      segs.push({ref:'c:'+r.id+':'+c.id, source:'Bibliografía', doc: bibInText(r), text: c.text, codes: (c.codes||[]).slice(), attrs, when: citaLocator(r, c)});
     }));
   }
   Object.entries(datasets).forEach(([key, ds])=>{
@@ -5749,7 +5760,7 @@ function zipEntryText(u8, path){
   if(!f) return null;
   return new TextDecoder('utf-8').decode(f.content instanceof Uint8Array ? f.content : new Uint8Array(f.content));
 }
-function odtXmlToHtml(xml){
+function odtXmlToHtml(xml, opts={}){
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   if(doc.getElementsByTagName('parsererror').length) throw new Error('el documento no se pudo interpretar');
   const body = doc.getElementsByTagNameNS(ODF_OFFICE, 'text')[0];
@@ -5776,6 +5787,7 @@ function odtXmlToHtml(xml){
     node.childNodes.forEach(ch=>{
       if(ch.nodeType!==1) return;
       const ns = ch.namespaceURI, ln = ch.localName;
+      if(ns===ODF_TEXT && ln==='h' && opts.headings){ const lv = Math.min(6, Math.max(1, +(ch.getAttributeNS(ODF_TEXT,'outline-level')||1))); h += '<h'+lv+'>'+inline(ch)+'</h'+lv+'>'; return; }
       if(ns===ODF_TEXT && (ln==='p' || ln==='h')){ h += '<p>'+inline(ch)+'</p>'; return; }
       if(ns===ODF_TABLE && ln==='table'){
         // filas de esta tabla (también dentro de grupos de encabezado o de filas), sin entrar a tablas anidadas
@@ -11620,7 +11632,7 @@ function bibShowOrigins(origins){
   });
 }
 function bibCloseEditor(){
-  bibPdfProposal = null; bibPendingPdf = null;
+  bibPdfProposal = null; bibPendingPdf = null; bibPendingDoc = null;
   bibEditingId = null;
   const box = document.getElementById('bib-editor');
   box.style.display = 'none'; box.innerHTML = '';
@@ -11657,6 +11669,7 @@ function bibSaveFromForm(){
     const nr = Object.assign({id: bibNewId(), inReport: true}, r);
     references.push(nr);
     if(bibPendingPdf){ const pp = bibPendingPdf; bibPendingPdf = null; pdfAttach(nr, pp.buf, pp.name).then(()=>renderBibliography()).catch(()=>{}); }
+    if(bibPendingDoc){ const pd = bibPendingDoc; bibPendingDoc = null; docAttach(nr, pd).then(()=>renderBibliography()).catch(()=>{}); }
   }
   persistSession(); bibCloseEditor(); renderBibliography();
 }
@@ -11805,7 +11818,7 @@ function openBibLinkDialog(){
       }catch(e){ msg.textContent = 'No se pudo consultar (sin conexión o servicio no disponible). Completá los datos a mano.'; await new Promise(r=>setTimeout(r, 900)); }
     }
     closeModal(false); showMainPanel('biblio'); bibOpenEditor(fields, origins);
-    document.getElementById('bib-msg').textContent = info.video ? 'Video: revisá el título, el autor o canal y la fecha de publicación.' : 'Página web: completá el título, el autor o institución y la fecha, si la tiene (si no, se usa "s. f.").';
+    document.getElementById('bib-msg').textContent = info.video ? 'Video: revisá el título, el autor o canal y la fecha de publicación.' : 'Página web: completá el título, el autor o institución y la fecha, si la tiene (si no, se usa "s. f."). Para leerla y citarla, guardá la página en tu computadora (Ctrl+S, «Página web, solo HTML») y subila con «Subir PDF, Word o página web»: Telar completa estos datos solo.';
   };
 }
 // --- archivos Word: título, autor y fecha guardados en el propio archivo ---
@@ -11814,6 +11827,7 @@ async function bibHandleWord(file){
   const fields = {tipo:'documento', enlace: file.name, detalle:'Documento de Word'}, origins = {tipo:'archivo', detalle:'archivo'};
   try{
     const buf = new Uint8Array(await readFileAs(file, 'buffer'));
+    bibPendingDoc = {kind:'docx', name: file.name, data: buf.slice().buffer};
     try{ const z = XLSX.CFB.read(buf, {type:'array'}), e = XLSX.CFB.find(z, '/docProps/core.xml') || XLSX.CFB.find(z, 'docProps/core.xml');
       if(e && e.content){ const x = new TextDecoder().decode(e.content instanceof Uint8Array ? e.content : new Uint8Array(e.content)), tag = t=>{ const m = x.match(new RegExp('<'+t+'[^>]*>([\\s\\S]*?)</'+t+'>')); return m ? m[1].replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').trim() : ''; };
         const title = tag('dc:title'), creator = tag('dc:creator'), created = tag('dcterms:created');
@@ -11824,7 +11838,40 @@ async function bibHandleWord(file){
       if(first){ fields.titulo = first.slice(0, 200); origins.titulo = 'primera línea del documento'; } }
     if(!fields.titulo){ fields.titulo = file.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' '); origins.titulo = 'nombre del archivo'; }
     showMainPanel('biblio'); bibOpenEditor(fields, origins);
-    msg.textContent = 'Datos tomados del archivo: revisalos. Las propiedades de un Word a veces tienen el nombre de quien instaló el programa en lugar del autor. El archivo no se guarda.';
+    msg.textContent = 'Datos tomados del archivo: revisalos. Las propiedades de un Word a veces tienen el nombre de quien instaló el programa en lugar del autor. Al guardar, el Word queda en este navegador para leerlo con «Leer» y tomar citas (no se agrega al archivo del proyecto).';
+  }catch(err){ msg.textContent = 'No se pudo leer el archivo. Podés cargar los datos a mano.'; bibOpenEditor({tipo:'documento'}, {}); }
+}
+// --- páginas web guardadas (.html): título de la nota, autor, fecha, sitio y enlace ---
+async function bibHandleHtml(file){
+  const msg = document.getElementById('bib-msg'); msg.textContent = 'Leyendo "'+file.name+'"…';
+  try{
+    const buf = await readFileAs(file, 'buffer');
+    const doc = new DOMParser().parseFromString(new TextDecoder('utf-8').decode(buf), 'text/html');
+    const savedFrom = (String(new TextDecoder('utf-8').decode(buf.slice(0, 4000))).match(/saved from url=\(\d+\)(\S+)/) || [])[1] || '';
+    const mt = webMeta(doc, savedFrom);
+    const fields = {tipo:'web'}, origins = {tipo:'archivo'};
+    if(mt.title){ fields.titulo = mt.title; origins.titulo = mt.titleFrom; }
+    if(mt.authors.length){ fields.autores = mt.authors.join('\n'); origins.autores = mt.authorFrom; }
+    if(mt.year){ fields.anio = mt.year; origins.anio = 'fecha de publicación de la página'; }
+    if(mt.site){ fields.fuente = mt.site; origins.fuente = 'nombre del sitio'; }
+    if(mt.url){ fields.enlace = mt.url; origins.enlace = 'dirección de la página'; }
+    bibPendingDoc = {kind:'html', name: file.name, data: buf};
+    showMainPanel('biblio'); bibOpenEditor(fields, origins);
+    msg.textContent = 'Datos tomados de la página guardada: revisalos.' + (mt.authors.length ? '' : ' No se encontró el autor: si la nota está firmada, agregalo; si no, queda el nombre del sitio.') + ' Al guardar, la página queda en este navegador para leerla con «Leer» y citarla por sección y párrafo.';
+  }catch(err){ msg.textContent = 'No se pudo leer la página guardada. Podés cargar los datos a mano.'; bibOpenEditor({tipo:'web'}, {}); }
+}
+// --- LibreOffice (.odt) y texto (.txt): el título es la primera línea ---
+async function bibHandlePlainDoc(file, kind){
+  const msg = document.getElementById('bib-msg'); msg.textContent = 'Leyendo "'+file.name+'"…';
+  try{
+    const buf = await readFileAs(file, 'buffer');
+    const parsed = await docToBlocks({kind, data: buf.slice(0)});
+    const first = parsed.blocks.find(b=>b.text && b.text.length>3);
+    const fields = {tipo:'documento', detalle: kind==='odt' ? 'Documento de LibreOffice' : 'Documento de texto'}, origins = {tipo:'archivo'};
+    fields.titulo = first ? first.text.slice(0, 200) : file.name.replace(/\.[^.]+$/,'').replace(/_+/g,' '); origins.titulo = first ? 'primera línea del documento' : 'nombre del archivo';
+    bibPendingDoc = {kind, name: file.name, data: buf};
+    showMainPanel('biblio'); bibOpenEditor(fields, origins);
+    msg.textContent = 'Revisá los datos. Al guardar, el documento queda en este navegador para leerlo con «Leer» y tomar citas.';
   }catch(err){ msg.textContent = 'No se pudo leer el archivo. Podés cargar los datos a mano.'; bibOpenEditor({tipo:'documento'}, {}); }
 }
 /* ===== BIBLIOGRAFÍA: colecciones, exportación, enlaces y archivos Word (fin) ===== */
@@ -11885,7 +11932,7 @@ function renderBibliography(){
     <div style="flex:1;min-width:0">
       <div style="padding-left:2em;text-indent:-2em;font-size:.88rem;line-height:1.55">${bibFormatAPA(r)}</div>${(r.colecciones||[]).length ? `<div style="margin-top:4px">${bibColChips(r)}</div>` : ''}
       <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap">
-        <button type="button" class="mini-export" data-bib-act="read" data-id="${r.id}" title="${r.pdf ? 'Abrir '+esc(r.pdf.name||'el PDF')+' para leer y tomar citas' : 'Elegir el PDF de esta referencia para leerlo y tomar citas'}">${r.pdf ? 'Leer' : 'Leer (elegir PDF)'}${(r.citas||[]).length ? ' · '+r.citas.length+' cita'+(r.citas.length>1?'s':'') : ''}</button>
+        <button type="button" class="mini-export" data-bib-act="read" data-id="${r.id}" title="${r.pdf || r.doc ? 'Abrir '+esc((r.readKind==='doc' && r.doc ? r.doc.name : (r.pdf||r.doc).name)||'el archivo')+' para leer y tomar citas' : 'Elegir el archivo de esta referencia (PDF, Word, página web guardada) o citar a mano'}">${r.pdf || r.doc ? 'Leer' : 'Leer o citar'}${(r.citas||[]).length ? ' · '+r.citas.length+' cita'+(r.citas.length>1?'s':'') : ''}</button>
         <button type="button" class="mini-export" data-bib-act="copy" data-id="${r.id}">Copiar cita</button>
         <button type="button" class="mini-export" data-bib-act="cite" data-id="${r.id}">Copiar ${esc(bibInText(r))}</button>
         <button type="button" class="mini-export" data-bib-act="cols" data-id="${r.id}">🗂 Colecciones</button>
@@ -11943,7 +11990,7 @@ async function bibHandlePdf(file){
 document.getElementById('bib-pdf-input').addEventListener('change', e=>{
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
-  if(f) (/\.docx$/i.test(f.name) ? bibHandleWord(f) : bibHandlePdf(f));
+  if(f){ const k = docKindOf(f.name); if(k==='docx') bibHandleWord(f); else if(k==='html') bibHandleHtml(f); else if(k==='odt' || k==='txt') bibHandlePlainDoc(f, k); else bibHandlePdf(f); }
 });
 document.getElementById('bib-link-btn').addEventListener('click', openBibLinkDialog);
 document.getElementById('bib-online').addEventListener('change', e=>{ project.bibOnline = e.target.checked; persistSession(); });
@@ -11951,12 +11998,12 @@ document.getElementById('bib-list').addEventListener('click', async e=>{
   const btn = e.target.closest('[data-bib-act]'); if(!btn) return;
   const r = references.find(x=>x.id===btn.dataset.id); if(!r) return;
   const act = btn.dataset.bibAct;
-  if(act==='read'){ openPdfReader(r.id); }
+  if(act==='read'){ openReader(r.id); }
   else if(act==='copy'){ const h = bibFormatAPA(r); await bibCopy(h, bibPlain(h), btn); }
   else if(act==='cite'){ const t = bibInText(r); await bibCopy(esc(t), t, btn); }
   else if(act==='cols'){ openBibCollectionsFor(r); }
   else if(act==='edit'){ document.getElementById('bib-msg').textContent = ''; bibOpenEditor(r, {}); document.getElementById('bib-editor').scrollIntoView({behavior:'smooth', block:'center'}); }
-  else if(act==='del'){ if(confirm('¿Quitar esta referencia de la lista?' + ((r.citas||[]).length ? '\n\nTambién se borran sus '+r.citas.length+' cita(s).' : ''))){ references = references.filter(x=>x.id!==r.id); if(r.pdf) pdfForgetIfUnused(r.pdf.hash); persistSession(); renderBibliography(); renderCodebookPanel(); renderCodesUI(); } }
+  else if(act==='del'){ if(confirm('¿Quitar esta referencia de la lista?' + ((r.citas||[]).length ? '\n\nTambién se borran sus '+r.citas.length+' cita(s).' : ''))){ references = references.filter(x=>x.id!==r.id); if(r.pdf) pdfForgetIfUnused(r.pdf.hash); if(r.doc) docForgetIfUnused(r.doc.hash); persistSession(); renderBibliography(); renderCodebookPanel(); renderCodesUI(); } }
 });
 document.getElementById('bib-list').addEventListener('change', e=>{
   const cb = e.target.closest('[data-bib-inc]'); if(!cb) return;
@@ -12022,7 +12069,7 @@ async function pdfAttach(r, buf, name){
   try{ const lib = await bibLoadPdfJs(); const doc = await lib.getDocument({data: new Uint8Array(buf.slice(0)), isEvalSupported:false}).promise; pages = doc.numPages; try{ doc.destroy(); }catch(e){} }catch(e){ return {ok:false, msg:'No se pudo abrir el PDF ('+(e && e.name==='PasswordException' ? 'está protegido con contraseña' : (e && e.message || e))+').'}; }
   const before = r.pdf ? r.pdf.hash : null;
   const stored = await pdfStoreBytes(hash, buf, name);
-  r.pdf = Object.assign({start: 1}, r.pdf || {}, {hash, name, size: buf.byteLength, pages});
+  r.pdf = Object.assign({start: 1}, r.pdf || {}, {hash, name, size: buf.byteLength, pages}); r.readKind = 'pdf';
   if(before && before!==hash) pdfForgetIfUnused(before);
   persistSession();
   return {ok:true, same: before===hash, changed: !!before && before!==hash, stored};
@@ -12033,7 +12080,7 @@ function pdfPageLabel(r, c){
   if(a==null) return 'p. ' + c.page + ' del PDF';
   return b!=null ? 'pp. ' + a + '-' + b : 'p. ' + a;
 }
-function citaInText(r, c){ return bibInText(r).replace(/\)$/, ', ' + pdfPageLabel(r, c) + ')'); }
+function citaInText(r, c){ const l = citaLocator(r, c); return l ? bibInText(r).replace(/\)$/, ', ' + l + ')') : bibInText(r); }
 function citaQuote(r, c){ return '“' + c.text + '” ' + citaInText(r, c); }
 function citaNewId(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 function allCitas(){ const out = []; references.forEach(r=>(r.citas||[]).forEach(c=>out.push({r, c}))); return out; }
@@ -12042,13 +12089,18 @@ function citaNorm(t){ return String(t||'').normalize('NFC').replace(/­/g,'').re
 /* --- Visor --- */
 const PR = {r:null, doc:null, scale:1, zoom:1, pages:[], obs:null, query:'', open:false};
 function pdfReaderEl(){ return document.getElementById('pdf-reader'); }
+function openReader(refId, opts={}){
+  const r = references.find(x=>x.id===refId); if(!r) return;
+  const usePdf = r.pdf && (!r.doc || r.readKind!=='doc');
+  if(usePdf) openPdfReader(refId, opts); else if(r.doc) openTextReader(refId, opts); else pdfAskFile(r, opts);
+}
 async function openPdfReader(refId, opts={}){
   const r = references.find(x=>x.id===refId); if(!r) return;
   let buf = r.pdf ? await pdfLoadBytes(r.pdf.hash) : null;
   if(!buf){ pdfAskFile(r, opts); return; }
   const lib = await bibLoadPdfJs();
   closePdfReader();
-  PR.r = r; PR.zoom = PR.zoom || 1; PR.query = ''; PR.open = true;
+  PR.r = r; PR.kind = 'pdf'; PR.zoom = PR.zoom || 1; PR.query = ''; PR.open = true;
   const el = pdfReaderEl();
   el.innerHTML = `<div class="pr-head">
       <button type="button" class="mini-export pr-close" id="pr-close" aria-label="Cerrar el lector">✕ Cerrar</button>
@@ -12195,20 +12247,32 @@ function pdfSelInfo(){
 }
 function pdfSelChanged(){
   const btn = document.getElementById('pr-save'); if(!btn) return;
-  const info = pdfSelInfo();
+  const info = PR.kind==='text' ? trSelInfo() : pdfSelInfo();
   if(!info){ btn.style.display = 'none'; return; }
   btn.style.display = 'block';
-  const top = info.rect.bottom + 8 < window.innerHeight - 50 ? info.rect.bottom + 8 : Math.max(8, info.rect.top - 46);
+  let top = info.rect.bottom + 8 < window.innerHeight - 50 ? info.rect.bottom + 8 : info.rect.top - 46;
+  top = Math.max(58, Math.min(window.innerHeight - 52, top)); // siempre dentro de la pantalla
   btn.style.top = top + 'px'; btn.style.left = Math.max(8, Math.min(window.innerWidth - 150, info.rect.left)) + 'px';
 }
+function pdfSelDup(){ const b = document.getElementById('pr-save'); b.textContent = 'Ya estaba guardada'; setTimeout(()=>{ if(b){ b.textContent = 'Guardar cita'; b.style.display = 'none'; } }, 1200); }
 function pdfSaveSelection(){
-  const info = pdfSelInfo(); if(!info || !PR.r) return;
+  const info = PR.kind==='text' ? trSelInfo() : pdfSelInfo(); if(!info || !PR.r) return;
   const r = PR.r; r.citas = r.citas || [];
+  if(PR.kind==='text'){
+    if(r.citas.some(c=>c.text===info.text && c.para===info.para)){ pdfSelDup(); return; }
+    const c = {id: citaNewId(), text: info.text, para: info.para, note:'', codes:[], created: new Date().toISOString()};
+    if(info.para2) c.para2 = info.para2; if(info.sec){ c.sec = info.sec; c.ns = info.ns; if(info.ns2) c.ns2 = info.ns2; }
+    r.citas.push(c);
+    logEvent('bibliografia', `Cita guardada de ${bibInText(r)}, ${citaLocator(r, c)}.`);
+    persistSession(); window.getSelection().removeAllRanges(); document.getElementById('pr-save').style.display = 'none';
+    trHighlight(c.id); pdfRenderList(); renderCitasSection(); renderBibliography();
+    return;
+  }
   if(r.citas.some(c=>c.text===info.text && c.page===info.page)){ document.getElementById('pr-save').textContent = 'Ya estaba guardada'; setTimeout(()=>{ const b = document.getElementById('pr-save'); if(b){ b.textContent = 'Guardar cita'; b.style.display = 'none'; } }, 1200); return; }
   const c = {id: citaNewId(), text: info.text, page: info.page, note:'', codes:[], created: new Date().toISOString()};
   if(info.page2) c.page2 = info.page2;
   r.citas.push(c);
-  logEvent('bibliografia', `Cita guardada de ${bibInText(r)}, ${pdfPageLabel(r, c)}.`);
+  logEvent('bibliografia', `Cita guardada de ${bibInText(r)}, ${citaLocator(r, c)}.`);
   persistSession();
   window.getSelection().removeAllRanges();
   document.getElementById('pr-save').style.display = 'none';
@@ -12227,10 +12291,11 @@ function citaCardHtml(r, c, opts={}){
   const long = c.text.length > 420;
   return `<div class="cita-card" data-ref="${r.id}" data-cita="${c.id}">
     <blockquote>${esc(long ? c.text.slice(0,418)+'…' : c.text)}</blockquote>
-    <div class="cita-meta">${opts.withRef ? `<strong>${esc(bibInText(r))}</strong> · ` : ''}${esc(pdfPageLabel(r, c))}${chips ? ' '+chips : ''}</div>
+    <div class="cita-meta">${opts.withRef ? `<strong>${esc(bibInText(r))}</strong> · ` : ''}${esc(citaLocator(r, c))}${chips ? ' '+chips : ''}</div>
     ${c.note ? `<div class="cita-note">${esc(c.note)}</div>` : ''}
     <div class="cita-acts">
-      ${opts.withRef ? `<button type="button" class="mini-export" data-cita-act="open">Ver en el PDF</button>` : `<button type="button" class="mini-export" data-cita-act="go">Ir</button>`}
+      ${c.page==null && c.para==null ? `<button type="button" class="mini-export" data-cita-act="edit">Editar</button>` : opts.withRef ? `<button type="button" class="mini-export" data-cita-act="open">${c.para!=null ? 'Ver en el texto' : 'Ver en el PDF'}</button>` : `<button type="button" class="mini-export" data-cita-act="go">Ir</button>`}
+      ${c.para!=null ? `<button type="button" class="mini-export" data-cita-act="page" title="Si el texto corresponde a una edición impresa, indicar la página">Página</button>` : ''}
       <button type="button" class="mini-export" data-cita-act="copy" title="${esc(citaQuote(r, c))}">Copiar</button>
       <button type="button" class="mini-export" data-cita-act="code">Código</button>
       <button type="button" class="mini-export" data-cita-act="note">Nota</button>
@@ -12244,7 +12309,7 @@ function citaRefreshMeta(r){
     const c = (r.citas||[]).find(x=>x.id===card.dataset.cita); if(!c) return;
     const m = card.querySelector('.cita-meta'); if(!m) return;
     const chips = (c.codes||[]).map(k=>`<span class="cita-code" style="border-color:${codeColor(k)}">${esc(k)}</span>`).join('');
-    m.innerHTML = (card.closest('#citas-list') ? `<strong>${esc(bibInText(r))}</strong> · ` : '') + esc(pdfPageLabel(r, c)) + (chips ? ' '+chips : '');
+    m.innerHTML = (card.closest('#citas-list') ? `<strong>${esc(bibInText(r))}</strong> · ` : '') + esc(citaLocator(r, c)) + (chips ? ' '+chips : '');
     const cp = card.querySelector('[data-cita-act="copy"]'); if(cp) cp.title = citaQuote(r, c);
   });
 }
@@ -12256,13 +12321,15 @@ function pdfRenderList(){
   box.innerHTML = list.length ? list.map(c=>citaCardHtml(r, c)).join('') : `<p class="hint">${all.length ? 'Ninguna cita coincide con la búsqueda.' : 'Todavía no hay citas de esta referencia.'}</p>`;
 }
 async function citaAction(act, r, c, btn){
-  if(act==='go'){ pdfGoTo(c.page, c.id); if(window.innerWidth < 760){ document.getElementById('pr-side').classList.remove('show'); } }
-  else if(act==='open'){ openPdfReader(r.id, {citaId: c.id}); }
+  if(act==='go'){ if(c.para!=null && PR.kind==='text') trGoTo(c); else if(c.page!=null && PR.kind==='pdf') pdfGoTo(c.page, c.id); if(window.innerWidth < 760){ document.getElementById('pr-side').classList.remove('show'); } }
+  else if(act==='edit'){ openManualCita(r.id, c.id); }
+  else if(act==='page'){ const v = prompt('Si este texto corresponde a una edición impresa, escribí la página (por ejemplo 45, o 45-46). Vacío: se cita por párrafo.', c.pageManual||''); if(v!==null){ c.pageManual = v.trim(); persistSession(); citaRefreshMeta(r); renderCitasSection(); } }
+  else if(act==='open'){ if(c.para!=null) openTextReader(r.id, {citaId: c.id}); else if(c.page!=null) openPdfReader(r.id, {citaId: c.id}); else openManualCita(r.id, c.id); }
   else if(act==='copy'){ const t = citaQuote(r, c); await bibCopy(esc(t), t, btn); }
   else if(act==='code'){ openCodePicker({src: 'c:' + r.id + ':' + c.id}); }
   else if(act==='note'){ const v = prompt('Nota para esta cita (queda con la cita y sale en el informe):', c.note || ''); if(v!==null){ c.note = v.trim(); persistSession(); pdfRenderList(); renderCitasSection(); } }
   else if(act==='report'){ citasToReport([{r, c}]); if(btn){ const t = btn.textContent; btn.textContent = '✓ Agregada'; setTimeout(()=>{ btn.textContent = t; }, 1200); } }
-  else if(act==='del'){ if(confirm('¿Borrar esta cita?')){ r.citas = (r.citas||[]).filter(x=>x.id!==c.id); persistSession(); if(PR.open && PR.r===r){ pdfHighlightPage(c.page); if(c.page2) pdfHighlightPage(c.page2); } pdfRenderList(); renderCitasSection(); renderBibliography(); renderCodebookPanel(); renderCodesUI(); } }
+  else if(act==='del'){ if(confirm('¿Borrar esta cita?')){ r.citas = (r.citas||[]).filter(x=>x.id!==c.id); persistSession(); if(PR.open && PR.r===r){ if(PR.kind==='text') trHighlight(); else if(c.page!=null){ pdfHighlightPage(c.page); if(c.page2) pdfHighlightPage(c.page2); } } pdfRenderList(); renderCitasSection(); renderBibliography(); renderCodebookPanel(); renderCodesUI(); } }
 }
 function pdfListClick(e){
   const b = e.target.closest('[data-cita-act]'); if(!b) return;
@@ -12277,31 +12344,61 @@ function citasToReport(list){
   const one = byRef.size===1 ? [...byRef.keys()][0] : null;
   addToReport({type:'qual', title: list.length===1 ? 'Cita de '+bibInText(list[0].r) : 'Citas'+(one ? ' de '+bibInText(one) : ' de la bibliografía')+' ('+list.length+')',
     html: html + `<p style="margin:14px 0 4px;font-size:.85rem;color:#555">Fuente${byRef.size>1 ? 's' : ''}:</p>` + refsHtml,
-    citation: `Citas textuales tomadas de los PDF con el lector de "${APP_LABEL}" el ${new Date().toLocaleString('es-AR')}. Las páginas son las impresas, según la correspondencia indicada para cada PDF.`});
+    citation: `Citas textuales tomadas de los PDF con el lector de "${APP_LABEL}" el ${new Date().toLocaleString('es-AR')}. En los PDF, las páginas son las impresas según la correspondencia indicada; en textos sin páginas fijas (Word, páginas web) se indica la sección y el párrafo.`});
 }
-// Pide el PDF cuando la referencia todavía no tiene uno guardado en este navegador
+// Pide el archivo para leer (PDF, Word, LibreOffice, página web guardada o texto), ofrece pegar el texto o citar a mano
 function pdfAskFile(r, opts){
-  const had = r.pdf && r.pdf.hash;
-  showModal('Elegir el PDF', `
-    ${had ? `<p>Las citas de esta referencia se tomaron de <strong>${esc(r.pdf.name||'un PDF')}</strong>, pero ese archivo no está guardado en este navegador (por ejemplo, porque el proyecto se abrió en otra computadora, o en modo privado). Elegilo de nuevo: Telar reconoce si es el mismo archivo.</p>`
-      : `<p>Elegí el PDF de esta referencia. Se guarda en este navegador para volver a abrirlo; <strong>no</strong> se agrega al archivo .telar, así el proyecto sigue liviano. Las citas que tomes sí quedan en el proyecto.</p>`}
+  const hadPdf = r.pdf && r.pdf.hash, hadDoc = r.doc && r.doc.hash;
+  const had = (r.readKind==='doc' ? hadDoc : hadPdf) || hadPdf || hadDoc;
+  const prevName = had ? (had===hadPdf ? r.pdf.name : r.doc.name) : '';
+  const isWeb = r.tipo==='web', isVideo = r.tipo==='video';
+  showModal(had ? 'Volver a elegir el archivo' : 'Leer y citar', `
+    ${had ? `<p>Las citas de esta referencia se tomaron de <strong>${esc(prevName||'un archivo')}</strong>, pero ese archivo no está guardado en este navegador (por ejemplo, porque el proyecto se abrió en otra computadora, o en modo privado). Elegilo de nuevo: Telar reconoce si es el mismo.</p>`
+      : `<p>Elegí el archivo de esta referencia para leerlo dentro de Telar y tomar citas. Se guarda en este navegador para volver a abrirlo; <strong>no</strong> se agrega al archivo .telar, así el proyecto sigue liviano. Las citas sí quedan en el proyecto.</p>`}
     <p style="font-size:.9rem;padding-left:2em;text-indent:-2em">${bibFormatAPA(r)}</p>
-    <label class="go" style="cursor:pointer;display:inline-block">Elegir el PDF<input type="file" id="pr-file" accept=".pdf,application/pdf" style="display:none"></label>
-    <p class="hint" id="pr-file-msg"></p>`);
-  if(isMobilePicker && isMobilePicker()) document.getElementById('pr-file').removeAttribute('accept');
-  document.getElementById('pr-file').onchange = async e=>{
-    const f = e.target.files && e.target.files[0]; if(!f) return;
-    const msg = document.getElementById('pr-file-msg'); msg.textContent = 'Leyendo el PDF…';
-    try{
-      const buf = await readFileAs(f, 'buffer');
-      const hash = await sha256Hex(buf);
-      if(had && hash!==r.pdf.hash && !confirm('Este PDF no es el mismo archivo que se usó para tomar las citas ('+(r.pdf.name||'')+'). Si es otra edición o tiene otra maquetación, las páginas y los resaltados pueden no coincidir.\n\n¿Usarlo igual?')){ msg.textContent = 'Elegí otro archivo.'; return; }
-      const res = await pdfAttach(r, buf, f.name);
-      if(!res.ok){ msg.textContent = res.msg; return; }
-      closeModal(false); renderBibliography(); renderCitasSection();
-      if(had && res.same){ const bm = document.getElementById('bib-msg'); if(bm) bm.textContent = 'Telar reconoció el archivo: es el mismo PDF de las citas.'; }
-      openPdfReader(r.id, opts);
-    }catch(err){ msg.textContent = 'No se pudo leer el archivo ('+(err && err.message || err)+').'; }
+    ${isVideo ? '' : `<label class="go" style="cursor:pointer;display:inline-block">Elegir el archivo<input type="file" id="pr-file" accept=".pdf,application/pdf,.docx,.odt,.html,.htm,.txt" style="display:none"></label>
+    <p class="hint" style="margin:6px 0 0">PDF, Word, LibreOffice, texto (.txt) o una página web guardada (.html).${isWeb ? ' <strong>Para una página web:</strong> abrila en el navegador, tocá Ctrl+S (en Mac, Cmd+S) y guardala como «Página web, solo HTML»; después elegí ese archivo acá. Telar toma el título de la nota, el autor, la fecha y el texto principal, sin menús ni publicidad.' : ''}</p>
+    <p class="hint" id="pr-file-msg"></p>
+    <details style="margin:12px 0 0"><summary style="cursor:pointer">Pegar el texto en lugar de elegir un archivo</summary>
+      <p class="hint" style="margin:6px 0">Copiá el texto de la página o del documento y pegalo acá. Cada párrafo se numera para citarlo.</p>
+      <textarea id="pr-paste" rows="7" style="width:100%"></textarea>
+      <button type="button" class="mini-export" id="pr-paste-ok" style="margin-top:6px">Usar este texto</button></details>`}
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><button type="button" class="mini-export btn-sec" id="pr-manual-btn">＋ Cita a mano</button>
+      <span class="hint" style="margin-left:6px">${isVideo ? 'Para un video, con el minuto (por ejemplo 12:34).' : 'Para un libro en papel, una fotocopia o un video: escribís el fragmento y su página, párrafo o minuto.'}</span></div>`);
+  document.getElementById('pr-manual-btn').onclick = ()=>{ closeModal(false); openManualCita(r.id); };
+  const after = (res, kind)=>{ closeModal(false); renderBibliography(); renderCitasSection();
+    if(had && res.same){ const bm = document.getElementById('bib-msg'); if(bm) bm.textContent = 'Telar reconoció el archivo: es el mismo de las citas.'; }
+    if(kind==='pdf') openPdfReader(r.id, opts); else openTextReader(r.id, opts); };
+  const fi = document.getElementById('pr-file');
+  if(fi){
+    if(isMobilePicker && isMobilePicker()) fi.removeAttribute('accept');
+    fi.onchange = async e=>{
+      const f = e.target.files && e.target.files[0]; if(!f) return;
+      const msg = document.getElementById('pr-file-msg'); msg.textContent = 'Leyendo el archivo…';
+      const kind = docKindOf(f.name);
+      if(!kind){ msg.textContent = 'Telar no lee este tipo de archivo para citar. Usá PDF, Word, LibreOffice, .txt o una página guardada como .html.'; return; }
+      try{
+        const buf = await readFileAs(f, 'buffer');
+        const hash = await sha256Hex(buf.slice(0));
+        const prevHash = kind==='pdf' ? hadPdf : hadDoc;
+        if(prevHash && hash!==prevHash && !confirm('Este archivo no es el mismo que se usó para tomar las citas ('+((kind==='pdf' ? r.pdf.name : r.doc.name)||'')+'). Si es otra edición o tiene otra maquetación, las páginas, los párrafos y los resaltados pueden no coincidir.\n\n¿Usarlo igual?')){ msg.textContent = 'Elegí otro archivo.'; return; }
+        const res = kind==='pdf' ? await pdfAttach(r, buf, f.name) : await docAttach(r, {kind, name: f.name, data: buf});
+        if(!res.ok){ msg.textContent = res.msg; return; }
+        if(kind==='html'){ // completar los datos que falten en la referencia con los de la página
+          try{ const meta = webMeta(new DOMParser().parseFromString(new TextDecoder('utf-8').decode(buf), 'text/html'), r.enlace||'');
+            const add = []; if(!r.titulo && meta.title){ r.titulo = meta.title; add.push('título'); } if(!r.autores && meta.authors.length){ r.autores = meta.authors.join('\n'); add.push('autor'); } if(!r.anio && meta.year){ r.anio = meta.year; add.push('año'); }
+            if(add.length){ persistSession(); const bm = document.getElementById('bib-msg'); if(bm) bm.textContent = 'Se completaron con la página: '+add.join(', ')+'. Revisalos con «Editar».'; } }catch(e){}
+        }
+        after(res, kind);
+      }catch(err){ msg.textContent = 'No se pudo leer el archivo ('+(err && err.message || err)+').'; }
+    };
+  }
+  const po = document.getElementById('pr-paste-ok');
+  if(po) po.onclick = async ()=>{
+    const t = document.getElementById('pr-paste').value; if(!t.trim()){ alert('Pegá primero el texto.'); return; }
+    const res = await docAttach(r, {kind:'pegado', name:'Texto pegado', data: t});
+    if(!res.ok){ document.getElementById('pr-file-msg').textContent = res.msg; return; }
+    after(res, 'doc');
   };
 }
 
@@ -12334,6 +12431,315 @@ document.getElementById('citas-list').addEventListener('click', pdfListClick);
 document.getElementById('citas-report').addEventListener('click', ()=>{ const v = citasVisible(); if(v.length) citasToReport(v.slice(0, 300)); const b = document.getElementById('citas-report'); const t = b.textContent; b.textContent = '✓ Agregadas al informe'; setTimeout(()=>{ b.textContent = t; }, 1400); });
 document.getElementById('citas-copy').addEventListener('click', async e=>{ const v = citasVisible(); const t = v.map(x=>citaQuote(x.r, x.c)).join('\n\n'); await bibCopy(v.map(x=>'<p>'+esc(citaQuote(x.r, x.c))+'</p>').join(''), t, e.target.closest('button')); });
 /* ===== LECTOR DE PDF CON CITAS — fin ===== */
+/* ===== LECTOR DE TEXTOS Y CITAS A MANO (1.1) — inicio =====
+   Word (.docx), LibreOffice (.odt), páginas web guardadas (.html), texto plano (.txt) o texto pegado.
+     r.doc = {hash, name, size, kind:'docx'|'odt'|'html'|'txt'|'pegado', paras}
+   No tienen páginas fijas: las citas se ubican por párrafo y, si el texto tiene títulos, por sección
+   (APA 7: «sección Título, párr. 2»). El documento se guarda en este navegador (clave "doc:<hash>"), no en el .telar.
+   Cita a mano (cualquier referencia: libro en papel, video…): c.loc = {kind:'p'|'pp'|'parr'|'min'|'none', val}. */
+const docMem = {};
+let bibPendingDoc = null; // documento subido para leer los datos de una referencia nueva: se vincula al guardarla
+function docKey(hash){ return 'doc:' + hash; }
+async function docStore(hash, payload){
+  docMem[hash] = payload;
+  if(isPrivate()) return true;
+  try{ await idbSet(docKey(hash), Object.assign({saved: new Date().toISOString()}, payload)); return true; }
+  catch(e){ console.error('No se pudo guardar el documento en el navegador:', e); return false; }
+}
+async function docLoad(hash){
+  if(docMem[hash]) return docMem[hash];
+  try{ const v = await idbGet(docKey(hash)); if(v){ docMem[hash] = v; return v; } }catch(e){}
+  return null;
+}
+async function docForgetIfUnused(hash){
+  if(!hash || references.some(r=>r.doc && r.doc.hash===hash)) return;
+  delete docMem[hash]; try{ await idbDel(docKey(hash)); }catch(e){}
+}
+function docKindOf(name){
+  const n = String(name||'').toLowerCase();
+  return /\.docx$/.test(n) ? 'docx' : /\.odt$/.test(n) ? 'odt' : /\.(html?|xhtml|mhtml?)$/.test(n) ? 'html' : /\.(txt|md)$/.test(n) ? 'txt' : /\.pdf$/.test(n) ? 'pdf' : '';
+}
+const DOC_KIND_LABEL = {docx:'Word', odt:'LibreOffice', html:'página web guardada', txt:'texto', pegado:'texto pegado'};
+
+/* --- De un documento a bloques: títulos y párrafos numerados --- */
+const BLOCK_TAGS = new Set(['P','DIV','LI','UL','OL','H1','H2','H3','H4','H5','H6','BLOCKQUOTE','TABLE','SECTION','ARTICLE','PRE','FIGURE','HEADER','FOOTER','MAIN','ASIDE','NAV','DL','DD','DT','TR','TBODY','THEAD','FORM','DETAILS']);
+function blkText(el){ return String(el.textContent||'').replace(/ /g,' ').replace(/\s+/g,' ').trim(); }
+function domToBlocks(root, opts={}){
+  const out = [];
+  const stopRe = /^(textos relacionados|art[ií]culos relacionados|notas relacionadas|relacionad[oa]s|le[eé] tambi[eé]n|seguí leyendo|m[aá]s notas|te puede interesar|recomendad[oa]s|comentarios|suscrib[ií]te|newsletter|compart[ií])\b/i;
+  let stopped = false;
+  const hasBlockChild = el=>[...el.children].some(c=>BLOCK_TAGS.has(c.tagName));
+  const walk = el=>{
+    if(stopped) return;
+    const tag = el.tagName;
+    if(/^H[1-6]$/.test(tag)){
+      const t = blkText(el); if(!t) return;
+      if(opts.web && stopRe.test(t)){ stopped = true; return; }
+      out.push({type:'h', level:+tag[1], text:t}); return;
+    }
+    if(tag==='TABLE'){
+      [...el.querySelectorAll('tr')].forEach(tr=>{ const t = [...tr.children].map(blkText).filter(Boolean).join(' | '); if(t) out.push({type:'row', text:t}); });
+      return;
+    }
+    if(tag==='BLOCKQUOTE' && !hasBlockChild(el)){ const t = blkText(el); if(t) out.push({type:'p', text:t, quote:true}); return; }
+    if(tag==='BLOCKQUOTE'){ const n0 = out.length; [...el.children].forEach(walk); for(let i=n0;i<out.length;i++) if(out[i].type==='p') out[i].quote = true; return; }
+    if((tag==='P' || tag==='LI' || tag==='PRE' || tag==='DT' || tag==='DD' || tag==='DIV' || tag==='SECTION' || tag==='ARTICLE' || tag==='MAIN') && !hasBlockChild(el)){
+      const t = blkText(el); if(t) out.push({type:'p', text:t}); return;
+    }
+    // contenedor: se recorren sus hijos; el texto suelto entre bloques también cuenta como párrafo
+    let loose = '';
+    const flush = ()=>{ const t = loose.replace(/\s+/g,' ').trim(); if(t.length>1) out.push({type:'p', text:t}); loose = ''; };
+    el.childNodes.forEach(ch=>{
+      if(ch.nodeType===3){ loose += ch.nodeValue; return; }
+      if(ch.nodeType!==1) return;
+      if(BLOCK_TAGS.has(ch.tagName) || /^H[1-6]$/.test(ch.tagName)){ flush(); walk(ch); }
+      else loose += ' ' + (ch.tagName==='BR' ? '\n' : ch.textContent);
+    });
+    flush();
+  };
+  walk(root);
+  return out;
+}
+function numberBlocks(blocks, titleText){
+  const norm = t=>String(t||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+  const tn = norm(titleText);
+  // el título de la obra no se repite como título de sección
+  blocks = blocks.filter((b,i)=>!(b.type==='h' && i<4 && tn && norm(b.text)===tn));
+  let n = 0, sec = '', inSec = 0;
+  blocks.forEach(b=>{
+    if(b.type==='h'){ sec = b.text; inSec = 0; return; }
+    if(b.type==='p'){ n++; inSec++; b.n = n; b.sec = sec; b.ns = inSec; }
+  });
+  return {blocks, paras: n};
+}
+/* --- Páginas web guardadas: datos de la referencia y texto principal --- */
+function webMeta(doc, fallbackUrl){
+  const m = sel=>{ const e = doc.querySelector(sel); return e ? String(e.getAttribute('content')||'').trim() : ''; };
+  const all = sel=>[...doc.querySelectorAll(sel)].map(e=>String(e.getAttribute('content')||'').trim()).filter(Boolean);
+  let ld = [];
+  doc.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{
+    try{ const j = JSON.parse(s.textContent); const arr = Array.isArray(j) ? j : (j['@graph'] || [j]); arr.forEach(x=>{ if(x && typeof x==='object') ld.push(x); }); }catch(e){}
+  });
+  const art = ld.find(x=>/Article|BlogPosting|NewsArticle|Report|ScholarlyArticle|WebPage/i.test([].concat(x['@type']||'').join(' '))) || {};
+  const ldName = a=>[].concat(a||[]).map(x=>typeof x==='string' ? x : (x && x.name) || '').filter(Boolean);
+  const h1s = [...doc.querySelectorAll('h1')].map(blkText).filter(t=>t.length>3);
+  const ogTitle = m('meta[property="og:title"]') || m('meta[name="twitter:title"]');
+  const site = m('meta[property="og:site_name"]') || ((art.publisher && art.publisher.name) || '');
+  const rawTitle = blkText(doc.querySelector('title') || doc.createElement('x'));
+  // <title> suele traer el título "para buscadores" y el nombre del sitio: se prefiere el de la nota
+  const stripSite = t=>{ let s = String(t||'').trim(); [' | ',' – ',' — ',' - ',' · ',' :: '].forEach(sep=>{ const i = s.lastIndexOf(sep); if(i>8){ const tail = s.slice(i+sep.length).trim(); if(site && tail.toLowerCase().includes(site.toLowerCase().replace(/^www\./,'')) || tail.length<=30) s = s.slice(0,i).trim(); } }); return s; };
+  let title = m('meta[name="citation_title"]') || m('meta[name="dc.title"]') || m('meta[name="DC.title"]');
+  let titleFrom = title ? 'metadatos académicos de la página' : '';
+  if(!title && h1s.length && ogTitle && h1s.some(h=>h===ogTitle)){ title = ogTitle; titleFrom = 'título de la nota (coincide con el que la página declara para compartir)'; }
+  if(!title && art.headline){ title = String(art.headline).trim(); titleFrom = 'datos estructurados de la página'; }
+  if(!title && ogTitle){ title = ogTitle; titleFrom = 'título que la página declara para compartir'; }
+  if(!title && h1s.length){ title = h1s[0]; titleFrom = 'título principal de la página'; }
+  if(!title && rawTitle){ title = stripSite(rawTitle); titleFrom = 'título de la pestaña, sin el nombre del sitio'; }
+  // autores: metadatos, datos estructurados o la firma visible ("Por …")
+  const cleanName = s=>String(s||'').replace(/[\p{Extended_Pictographic}‍️]/gu,'').replace(/^\s*(por|by|de)\s+/i,'').replace(/\s+/g,' ').trim();
+  let authors = all('meta[name="citation_author"]');
+  let authorFrom = authors.length ? 'metadatos académicos' : '';
+  if(!authors.length){ authors = ldName(art.author); if(authors.length) authorFrom = 'datos estructurados de la página'; }
+  if(!authors.length){ const a = m('meta[name="author"]') || m('meta[property="article:author"]'); if(a && !/^https?:/.test(a)){ authors = [a]; authorFrom = 'metadatos de la página'; } }
+  if(!authors.length){
+    const by = doc.querySelector('[rel="author"], .author-name, .post-author, .byline, .article-author, [class*="author"] a, [itemprop="author"]');
+    let t = by ? blkText(by) : '';
+    if(!t){ const near = [...doc.querySelectorAll('p, span, div')].slice(0, 400).map(blkText).find(s=>/^Por\s+\S/.test(s) && s.length<120); if(near) t = near.split(/[·|•]/)[0]; }
+    t = cleanName(t); if(t && t.length<80){ authors = t.split(/\s+y\s+|,\s*/).map(cleanName).filter(Boolean); authorFrom = 'firma visible en la nota'; }
+  }
+  authors = authors.map(cleanName).filter(Boolean);
+  const toApa = n=>{ if(/,/.test(n)) return n; const p = n.split(/\s+/); return p.length>1 ? p[p.length-1]+', '+p.slice(0,-1).join(' ') : n; };
+  // fecha de publicación
+  const dateRaw = m('meta[name="citation_publication_date"]') || m('meta[name="citation_date"]') || m('meta[property="article:published_time"]') || String(art.datePublished||'') || ((doc.querySelector('time[datetime]')||{}).getAttribute ? doc.querySelector('time[datetime]').getAttribute('datetime') : '') || m('meta[name="date"]');
+  const dm = String(dateRaw||'').match(/(\d{4})(?:[-\/](\d{1,2})(?:[-\/](\d{1,2}))?)?/);
+  const url = m('meta[property="og:url"]') || ((doc.querySelector('link[rel="canonical"]')||{}).href || '') || fallbackUrl || '';
+  let host = ''; try{ host = new URL(url).hostname.replace(/^www\./,''); }catch(e){}
+  return {title, titleFrom, authors: authors.map(toApa), authorFrom, year: dm ? dm[1] : '', month: dm && dm[2] ? +dm[2] : null, day: dm && dm[3] ? +dm[3] : null, site: site || host, url};
+}
+function webMainBlocks(doc, title){
+  const cands = [...doc.querySelectorAll('[itemprop="articleBody"], .gh-content, .post-content, .entry-content, .article-content, .article-body, .article__body, .post-body, .single-content, .content-body, article, main, [role="main"]')];
+  const score = el=>[...el.querySelectorAll('p')].reduce((s,p)=>s+blkText(p).length, 0);
+  let root = cands.length ? cands.reduce((a,b)=>score(b)>score(a)*1.15 ? b : a) : doc.body;
+  if(!root || score(root)<200) root = doc.body;
+  root = root.cloneNode(true);
+  const junk = 'script,style,noscript,iframe,svg,canvas,form,button,input,select,textarea,nav,footer,aside,figure,picture,video,audio,object,embed,[aria-hidden="true"],[hidden],template';
+  root.querySelectorAll(junk).forEach(e=>e.remove());
+  const badCls = /(share|social|subscri|newsletter|related|recommend|promo|advert|\bads?\b|ad-|banner|\bcta\b|comment|footer|navbar|menu|modal|popup|cookie|sidebar|signup|paywall|author-card|post-card|kg-signup|kg-cta|tags?-list|breadcrumb)/i;
+  root.querySelectorAll('[class],[id]').forEach(e=>{ const c = (e.getAttribute('class')||'')+' '+(e.id||''); if(badCls.test(c) && !e.querySelector('p p')) e.remove(); });
+  // la cabecera de la nota (título, firma, fecha) no forma parte del texto a citar
+  root.querySelectorAll('header').forEach(e=>e.remove());
+  return numberBlocks(domToBlocks(root, {web:true}), title);
+}
+async function docToBlocks(payload){
+  const kind = payload.kind;
+  if(kind==='pegado' || kind==='txt'){
+    const txt = typeof payload.data==='string' ? payload.data : await (payload.data instanceof Blob ? payload.data.text() : new TextDecoder().decode(payload.data));
+    const blocks = txt.replace(/\r\n?/g,'\n').split(/\n\s*\n|\n(?=\S)/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean).map(t=>({type:'p', text:t}));
+    return numberBlocks(blocks, '');
+  }
+  const buf = payload.data instanceof Blob ? await payload.data.arrayBuffer() : payload.data;
+  if(kind==='docx'){
+    const r = await mammoth.convertToHtml({arrayBuffer: buf});
+    const d = document.createElement('div'); d.innerHTML = r.value;
+    return numberBlocks(domToBlocks(d), '');
+  }
+  if(kind==='odt'){
+    const xml = zipEntryText(new Uint8Array(buf), 'content.xml'); if(!xml) throw new Error('no es un documento de LibreOffice válido');
+    const d = document.createElement('div'); d.innerHTML = odtXmlToHtml(xml, {headings:true});
+    return numberBlocks(domToBlocks(d), '');
+  }
+  if(kind==='html'){
+    const html = new TextDecoder('utf-8').decode(buf);
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const meta = webMeta(doc, '');
+    return webMainBlocks(doc, meta.title);
+  }
+  throw new Error('tipo de archivo no reconocido');
+}
+// Vincula un documento (archivo o texto pegado) a una referencia
+async function docAttach(r, payload){
+  const raw = typeof payload.data==='string' ? new TextEncoder().encode(payload.data) : new Uint8Array(payload.data);
+  const hash = await sha256Hex(raw);
+  const store = Object.assign({}, payload, {data: typeof payload.data==='string' ? payload.data : new Blob([payload.data])});
+  let parsed; try{ parsed = await docToBlocks(store); }catch(e){ return {ok:false, msg:'No se pudo leer el documento ('+(e && e.message || e)+').'}; }
+  if(!parsed.paras) return {ok:false, msg:'El documento no tiene texto para leer.'};
+  const before = r.doc ? r.doc.hash : null;
+  await docStore(hash, store);
+  r.doc = {hash, name: payload.name || 'Texto pegado', size: raw.byteLength, kind: payload.kind, paras: parsed.paras}; r.readKind = 'doc';
+  if(before && before!==hash) docForgetIfUnused(before);
+  persistSession();
+  return {ok:true, same: before===hash, changed: !!before && before!==hash};
+}
+
+/* --- Ubicación de una cita (página, párrafo, sección o minuto) --- */
+function citaLocator(r, c){
+  if(c.loc){ const v = String(c.loc.val||'').trim(); return c.loc.kind==='none' || !v ? '' : c.loc.kind==='p' ? 'p. '+v : c.loc.kind==='pp' ? 'pp. '+v : c.loc.kind==='parr' ? 'párr. '+v : c.loc.kind==='min' ? v : v; }
+  if(c.para!=null){
+    const pg = String(c.pageManual||'').trim();
+    if(pg) return (/[-–]/.test(pg) ? 'pp. ' : 'p. ') + pg;
+    if(c.sec) return 'sección ' + c.sec + ', párr. ' + c.ns + (c.ns2 && c.ns2!==c.ns ? '-' + c.ns2 : '');
+    return 'párr. ' + c.para + (c.para2 && c.para2!==c.para ? '-' + c.para2 : '');
+  }
+  if(c.page!=null && r.pdf) return pdfPageLabel(r, c);
+  return '';
+}
+
+/* --- Visor de textos (comparte el panel de citas con el lector de PDF) --- */
+async function openTextReader(refId, opts={}){
+  const r = references.find(x=>x.id===refId); if(!r || !r.doc) return;
+  const payload = await docLoad(r.doc.hash);
+  if(!payload){ pdfAskFile(r, opts); return; }
+  let parsed; try{ parsed = await docToBlocks(payload); }catch(e){ alert('No se pudo abrir el documento ('+(e && e.message || e)+').'); return; }
+  closePdfReader();
+  PR.r = r; PR.kind = 'text'; PR.open = true; PR.query = ''; PR.pages = [];
+  const el = pdfReaderEl();
+  el.innerHTML = `<div class="pr-head">
+      <button type="button" class="mini-export pr-close" id="pr-close" aria-label="Cerrar el lector">✕ Cerrar</button>
+      <div class="pr-title" title="${esc(bibPlain(bibFormatAPA(r)))}"><strong>${esc(bibInText(r))}</strong> <span>${esc(String(r.titulo||''))} · ${esc(DOC_KIND_LABEL[r.doc.kind]||'texto')}, ${r.doc.paras} párrafos</span></div>
+      <div class="pr-tools">
+        <button type="button" class="mini-export" id="pr-manual">＋ Cita a mano</button>
+        <button type="button" class="mini-export pr-side-btn" id="pr-side-btn" aria-expanded="false">Citas: <span id="pr-ncit">0</span></button>
+      </div>
+    </div>
+    <div class="pr-main">
+      <div class="pr-pages tr-wrap" id="pr-pages" tabindex="0" aria-label="Texto del documento"><article class="tr-doc" id="tr-doc">${parsed.blocks.map(b=>
+        b.type==='h' ? `<h${Math.min(6, Math.max(2, b.level+1))} class="tr-h">${esc(b.text)}</h${Math.min(6, Math.max(2, b.level+1))}>`
+        : b.type==='row' ? `<p class="tr-row">${esc(b.text)}</p>`
+        : `<p class="tr-p${b.quote ? ' tr-quote' : ''}" data-para="${b.n}" data-sec="${esc(b.sec)}" data-ns="${b.ns}"><span class="tr-n" aria-hidden="true">${b.n}</span><span class="tr-t">${esc(b.text)}</span></p>`).join('')}</article></div>
+      <aside class="pr-side" id="pr-side">
+        <div class="pr-side-head"><strong>Citas de esta referencia</strong>
+          <input type="search" id="pr-q" placeholder="Buscar en las citas" aria-label="Buscar en las citas"></div>
+        <p class="hint" style="margin:4px 0 8px">Seleccioná un fragmento y tocá <strong>Guardar cita</strong>. Como este texto no tiene páginas fijas, la cita va con el párrafo${parsed.blocks.some(b=>b.type==='h') ? ' y la sección' : ''}; si corresponde a una edición impresa, podés indicar la página en cada cita.</p>
+        <div id="pr-list"></div>
+      </aside>
+    </div>
+    <button type="button" class="go" id="pr-save" style="display:none;position:fixed;z-index:47">Guardar cita</button>`;
+  el.hidden = false; document.body.classList.add('pr-open');
+  document.getElementById('pr-close').onclick = closePdfReader;
+  document.getElementById('pr-manual').onclick = ()=>openManualCita(r.id);
+  document.getElementById('pr-side-btn').onclick = ()=>{ const s = document.getElementById('pr-side'); const on = !s.classList.contains('show'); s.classList.toggle('show', on); document.getElementById('pr-side-btn').setAttribute('aria-expanded', String(on)); };
+  document.getElementById('pr-q').oninput = e=>{ PR.query = e.target.value; pdfRenderList(); };
+  document.getElementById('pr-list').onclick = pdfListClick;
+  document.getElementById('pr-save').onmousedown = e=>e.preventDefault();
+  document.getElementById('pr-save').onclick = pdfSaveSelection;
+  document.addEventListener('selectionchange', pdfSelChanged);
+  document.addEventListener('keydown', pdfOnKey);
+  if(r.doc.paras!==parsed.paras){ r.doc.paras = parsed.paras; persistSession(); }
+  pdfRenderList(); trHighlight();
+  if(opts.citaId){ const c = (r.citas||[]).find(x=>x.id===opts.citaId); if(c) trGoTo(c); }
+}
+function trParaEl(n){ return document.querySelector('#tr-doc [data-para="'+n+'"]'); }
+// Resalta las citas: dentro de cada párrafo se marca exactamente el texto citado
+function trHighlight(flashId){
+  const box = document.getElementById('tr-doc'); if(!box || !PR.r) return;
+  box.querySelectorAll('mark.cita-mk').forEach(mk=>{ const t = document.createTextNode(mk.textContent); mk.replaceWith(t); });
+  box.querySelectorAll('.tr-t').forEach(t=>t.normalize());
+  (PR.r.citas||[]).forEach(c=>{
+    if(c.para==null) return;
+    const last = c.para2 || c.para;
+    for(let n=c.para; n<=last; n++){
+      const p = trParaEl(n); if(!p) continue; const tn = p.querySelector('.tr-t'); const node = tn.firstChild; if(!node) continue;
+      const full = node.nodeValue; let a = 0, b = full.length;
+      if(n===c.para){ const k = c.para2 && c.para2!==c.para ? c.text.split(' ').slice(0,8).join(' ') : c.text; const i = full.indexOf(k); if(i>=0){ a = i; if(!c.para2 || c.para2===c.para) b = i + k.length; } else if(!c.para2) continue; }
+      if(c.para2 && n===last && n!==c.para){ const k = c.text.split(' ').slice(-8).join(' '); const i = full.indexOf(k); if(i>=0) b = i + k.length; }
+      const rg = document.createRange(); rg.setStart(node, a); rg.setEnd(node, b);
+      const mk = document.createElement('mark'); mk.className = 'cita-mk' + (flashId===c.id ? ' cita-flash' : ''); mk.dataset.cita = c.id;
+      try{ rg.surroundContents(mk); }catch(e){}
+    }
+  });
+}
+function trGoTo(c){
+  const p = trParaEl(c.para); if(!p) return;
+  trHighlight(c.id);
+  const box = document.getElementById('pr-pages'); box.scrollTop = p.offsetTop - 60;
+}
+function trSelInfo(){
+  const sel = window.getSelection(); if(!sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const el = n=>n && (n.nodeType===1 ? n : n.parentElement);
+  const A = el(sel.anchorNode) && el(sel.anchorNode).closest('[data-para]'), B = el(sel.focusNode) && el(sel.focusNode).closest('[data-para]');
+  if(!A || !B || !A.closest('#tr-doc')) return null;
+  const [P1, P2] = +A.dataset.para <= +B.dataset.para ? [A, B] : [B, A];
+  // el número de párrafo que se ve al margen no forma parte del texto citado
+  const frag = sel.getRangeAt(0).cloneContents(); frag.querySelectorAll && frag.querySelectorAll('.tr-n').forEach(x=>x.remove());
+  frag.querySelectorAll && frag.querySelectorAll('.tr-p,.tr-h,.tr-row,.tr-t').forEach(x=>x.append(' ')); // entre párrafos, un espacio
+  const text = citaNorm(frag.textContent || sel.toString()); if(text.length<2) return null;
+  return {text, para:+P1.dataset.para, para2: P2!==P1 ? +P2.dataset.para : null, sec: P1.dataset.sec || '', ns:+P1.dataset.ns, ns2: P2!==P1 && P2.dataset.sec===P1.dataset.sec ? +P2.dataset.ns : null, rect: sel.getRangeAt(0).getBoundingClientRect()};
+}
+
+/* --- Cita a mano: para cualquier referencia (libro en papel, fotocopia, video con minuto…) --- */
+function openManualCita(refId, citaId){
+  const r = references.find(x=>x.id===refId); if(!r) return;
+  const c = citaId ? (r.citas||[]).find(x=>x.id===citaId) : null;
+  const isVideo = r.tipo==='video';
+  const kind = c && c.loc ? c.loc.kind : (isVideo ? 'min' : 'p');
+  showModal(c ? 'Editar la cita' : 'Cita a mano', `
+    <p class="hint" style="margin-top:0">${esc(bibInText(r))} — ${esc(String(r.titulo||''))}</p>
+    <div class="field" style="max-width:100%"><label for="mc-text">Fragmento citado (escribilo o pegalo tal como está en la fuente)</label><textarea id="mc-text" rows="5" style="width:100%">${c ? esc(c.text) : ''}</textarea></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">
+      <div class="field"><label for="mc-kind">Ubicación</label><select id="mc-kind">
+        <option value="p" ${kind==='p'?'selected':''}>Página (p.)</option><option value="pp" ${kind==='pp'?'selected':''}>Páginas (pp.)</option>
+        <option value="parr" ${kind==='parr'?'selected':''}>Párrafo (párr.)</option><option value="min" ${kind==='min'?'selected':''}>Minuto de un video o audio</option>
+        <option value="none" ${kind==='none'?'selected':''}>Sin ubicación</option></select></div>
+      <div class="field"><label for="mc-val">Número</label><input type="text" id="mc-val" value="${c && c.loc ? esc(String(c.loc.val||'')) : ''}" placeholder="${isVideo ? 'ej. 12:34' : 'ej. 45 o 45-46'}" style="width:120px"></div>
+    </div>
+    <div class="field" style="max-width:100%;margin-top:8px"><label for="mc-note">Nota (opcional)</label><input type="text" id="mc-note" value="${c ? esc(c.note||'') : ''}" style="width:100%"></div>
+    <p class="hint" id="mc-prev" style="margin:10px 0"></p>
+    <button type="button" class="go" id="mc-ok">${c ? 'Guardar cambios' : 'Guardar cita'}</button>`);
+  const prev = ()=>{ const t = citaNorm(document.getElementById('mc-text').value); const tmp = {text:t, loc:{kind: document.getElementById('mc-kind').value, val: document.getElementById('mc-val').value}};
+    document.getElementById('mc-prev').textContent = t ? 'Así queda: ' + citaQuote(r, tmp) : ''; };
+  ['mc-text','mc-kind','mc-val'].forEach(id=>document.getElementById(id).addEventListener('input', prev)); document.getElementById('mc-kind').addEventListener('change', prev); prev();
+  document.getElementById('mc-ok').onclick = ()=>{
+    const t = citaNorm(document.getElementById('mc-text').value); if(!t){ alert('Escribí o pegá el fragmento citado.'); return; }
+    const loc = {kind: document.getElementById('mc-kind').value, val: document.getElementById('mc-val').value.trim()};
+    if(loc.kind==='min' && loc.val && !/^\d{1,2}(:\d{2}){1,2}$/.test(loc.val)){ alert('El minuto se escribe como 12:34 o 1:02:15.'); return; }
+    const note = document.getElementById('mc-note').value.trim();
+    if(c){ c.text = t; c.loc = loc; c.note = note; }
+    else { r.citas = r.citas || []; r.citas.push({id: citaNewId(), text: t, loc, note, codes:[], manual:true, created: new Date().toISOString()}); logEvent('bibliografia', `Cita a mano de ${bibInText(r)}.`); }
+    persistSession(); closeModal(false); pdfRenderList(); renderCitasSection(); renderBibliography();
+  };
+}
+/* ===== LECTOR DE TEXTOS Y CITAS A MANO — fin ===== */
+
 
 renderCitasSection();
 

@@ -1,4 +1,4 @@
-# Telar · Asistente de investigación — versión 1.1.0-rc1 (versión de prueba)
+# Telar · Asistente de investigación — versión 1.1.0-rc2 (versión de prueba)
 
 Un desarrollo de Demián Suárez · CONICET – SCyT Chubut – UNPSJB – INSHIS
 
@@ -51,6 +51,10 @@ En Bibliografía, el botón **Leer** de cada referencia abre su PDF dentro de Te
 - En otra computadora, al tocar Leer se pide elegir el PDF otra vez; Telar reconoce por su huella (SHA-256) si es el mismo archivo y, si no lo es, avisa que las páginas pueden no coincidir.
 - Las citas se copian listas para pegar, se buscan, se llevan al informe y se codifican con los códigos del proyecto (en Códigos aparecen como «Citas de bibliografía»).
 - Los PDF escaneados (sin texto) se pueden leer, pero para citarlos hay que pasarlos antes por el OCR.
+
+## Lector de Word, páginas web y texto pegado (desde la 1.1)
+
+En Bibliografía, «Subir PDF, Word o página web» acepta .pdf, .docx, .odt, .txt y .html. Para una página web: en el navegador, Ctrl+S y elegir «Página web, solo HTML»; Telar completa título, autor, fecha, sitio y enlace. Si no se guardó la página, «Leer o citar» permite pegar el texto. En estos textos la cita se ubica por sección y párrafo (APA); se puede cambiar por la página de la versión impresa. «Cita a mano» sirve para libros en papel o videos (página, párrafo o minuto). Como con los PDF, el archivo queda solo en el navegador: el proyecto guarda las citas.
 
 ## Versión de prueba (repositorio aparte)
 
