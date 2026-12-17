@@ -1,10 +1,10 @@
 // Telar: funcionamiento sin conexión.
 // Al publicar una versión nueva, cambiar VERSION (y APP_VERSION en index.html): la app avisa que hay una actualización.
-const VERSION = '1.1.0-rc3';
+const VERSION = '1.2.0-rc1';
 // Prefijo de los nombres guardados en el navegador: 'testeo' en la versión de prueba, 'telar' en la oficial
 const NS = 'testeo';
 // La guía de uso se guarda aparte (no se vuelve a descargar con cada versión de la app, solo cuando cambia GUIA_VERSION)
-const GUIA_VERSION = '1.0.0.1';
+const GUIA_VERSION = '1.1.0.1';
 const GUIA_CACHE = NS + '-guia';
 const GUIA_URL = './guia-de-uso.pdf?v=' + GUIA_VERSION;
 const CACHE = NS + '-' + VERSION;
@@ -27,7 +27,10 @@ self.addEventListener('install', e=>{
     caches.open(GUIA_CACHE).then(c=>c.match(GUIA_URL).then(hit=>hit || c.add(new Request(GUIA_URL, {cache:'reload'})))).catch(()=>{})));
 });
 self.addEventListener('activate', e=>{
-  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(NS + '-') && k!==CACHE && k!==GUIA_CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(NS + '-') && k!==CACHE && k!==GUIA_CACHE).map(k=>caches.delete(k))))
+    // de la guía queda solo la versión actual (la anterior ocupa varios MB)
+    .then(()=>caches.open(GUIA_CACHE)).then(c=>c.keys().then(rs=>Promise.all(rs.filter(r=>!r.url.endsWith(GUIA_URL.slice(1))).map(r=>c.delete(r))))).catch(()=>{})
+    .then(()=>self.clients.claim()));
 });
 // la app pide pasar a la versión nueva cuando la persona toca "Actualizar"
 self.addEventListener('message', e=>{ if(e.data && e.data.type==='SKIP_WAITING') self.skipWaiting(); });

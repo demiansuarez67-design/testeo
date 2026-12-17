@@ -1,29 +1,33 @@
 {
   "versiones": [
     {
+      "version": "1.2.0-rc1",
+      "fecha": "17/12/2026",
       "novedades": [
-        "El lector ahora también abre Word (.docx), LibreOffice (.odt), texto (.txt) y páginas web guardadas (.html), además de PDF.",
-        "En esos textos las citas se ubican por sección y párrafo, como pide APA: «(Autor, año, sección Título, párr. 2)». Si tenés la versión impresa, podés agregar el número de página.",
-        "Al subir una página web guardada, Telar toma el título de la nota (no el título para buscadores), el autor aunque solo figure como «Por…», la fecha, el sitio y el enlace; deja afuera menús, suscripciones, publicidad y «Textos relacionados».",
-        "Si no guardaste la página, podés pegar el texto de la nota y citarla igual.",
-        "Cita a mano: para libros en papel, fotocopias o videos, escribís el fragmento y la página, el párrafo o el minuto (ej. 12:34).",
-        "Sistema de códigos, Trabajo en equipo, Análisis de palabras, Mapa mental y Citas se pueden contraer y expandir tocando su título; Telar recuerda cómo las dejaste.",
-        "Al elegir una colección en Bibliografía se ven solo sus referencias y sus citas, con un aviso para volver a ver todas. Tocar la etiqueta de colección de una referencia también filtra por esa colección."
-      ],
-      "version": "1.1.0-rc3",
-      "fecha": "16/12/2026"
+        "Agregar por DOI, ISBN o enlace: se pega el identificador (o varios, uno por línea) y Telar completa la ficha con CrossRef u Open Library.",
+        "Importar desde Zotero: archivos RIS, BibTeX o CSL JSON, con la opción de sumarlos a una colección y de usar sus palabras clave como colecciones. No se repiten las que ya estaban.",
+        "Ficha de lectura por referencia: notas de lectura y citas en el orden del texto, con su ubicación, color, códigos y notas; se copia, se descarga en Word o va al informe. También para todas las citas visibles.",
+        "Colores en las citas: se elige el color antes de guardar (idea central, dato, definición, crítica, para revisar; los nombres se pueden cambiar), se resaltan con ese color en el texto y se filtran en la sección Citas.",
+        "Referencias duplicadas: «Buscar duplicadas» encuentra la misma obra cargada dos veces y las une sin perder citas, colecciones ni archivos. Referencias relacionadas: un capítulo con su libro, una reseña con la obra.",
+        "Otros estilos de cita: además de APA 7, Chicago autor-fecha y MLA 9, para la lista de referencias, las citas en el texto y las exportaciones.",
+        "Lectura cómoda: en el lector, fondo claro, sepia u oscuro y tamaño de letra («Aa»).",
+        "Códigos: tabla código-documento (cantidad, porcentaje o presencia), «De superposición a código» en Coocurrencia, red de códigos con relaciones («es causa de», «es parte de»…) en Mapa mental, y vínculos entre fragmentos de distintas fuentes (apoya, contradice, explica…) con su propia vista."
+      ]
     },
     {
-      "version": "1.1.0-rc1",
+      "version": "1.1.0",
       "fecha": "16/12/2026",
       "novedades": [
-        "Lector de PDF con citas: el botón «Leer» de cada referencia abre su PDF dentro de Telar. Al seleccionar un fragmento, «Guardar cita» guarda el texto, la página y la referencia, con la cita en APA 7, por ejemplo (Pérez, 2021, p. 45).",
-        "«Empieza en p.»: se indica una vez por referencia qué página impresa es la página 1 del PDF, y todas las citas salen con la página del libro o la revista.",
-        "Al volver a abrir el PDF, las citas aparecen resaltadas, y desde cada cita se salta a su lugar.",
-        "Nueva sección «Citas» en Bibliografía: buscar en las citas, notas y códigos, filtrar por referencia, copiarlas listas para pegar y llevarlas al informe.",
-        "Las citas se codifican con los mismos códigos de entrevistas y textos; en Códigos aparecen como «Citas de bibliografía».",
-        "El PDF se guarda en el navegador y no dentro del archivo .telar, para mantener el proyecto liviano. En otra computadora se vuelve a elegir y Telar reconoce si es el mismo archivo.",
-        "Celular: las solapas se acomodan en dos filas (antes había que deslizarlas y algunas quedaban ocultas), los botones de Tareas, Notas e Informe van en una fila abajo y no tapan el pie de la página."
+        "Leer y citar: el botón «Leer» de cada referencia de Bibliografía abre su PDF, Word (.docx), LibreOffice (.odt), texto (.txt) o página web guardada (.html) dentro de Telar. Al seleccionar un fragmento, «Guardar cita» guarda el texto con su ubicación y la cita en APA 7.",
+        "En los PDF la cita lleva la página impresa: se indica una vez «Empieza en p.» y todas salen con la página del libro o la revista, por ejemplo (Pérez, 2021, p. 45).",
+        "En Word y páginas web, que no tienen páginas fijas, la cita va por sección y párrafo, como pide APA: (Autor, año, sección Título, párr. 2). Si se tiene la versión impresa, se puede poner la página.",
+        "Páginas web guardadas (Ctrl+S, «Página web, solo HTML»): Telar toma el título de la nota, el autor aunque solo figure como «Por…», la fecha, el sitio y el enlace, y deja afuera menús, suscripciones, publicidad y «Textos relacionados». Si no se guardó la página, se puede pegar el texto.",
+        "Cita a mano para libros en papel, fotocopias o videos: el fragmento con su página, párrafo o minuto (ej. 12:34).",
+        "Nueva sección Citas en Bibliografía: buscar, copiar, llevar al informe y codificar las citas con los mismos códigos de entrevistas y textos (en Códigos aparecen como «Citas de bibliografía»). Al volver a abrir el archivo, las citas aparecen resaltadas.",
+        "Los archivos quedan solo en el navegador: el proyecto guarda las citas, no los PDF ni los textos, para que siga siendo liviano. En otra computadora, Telar pide el archivo y reconoce si es el mismo.",
+        "Al elegir una colección en Bibliografía se ven solo sus referencias y sus citas; tocar la etiqueta de colección de una referencia también filtra.",
+        "Sistema de códigos, Trabajo en equipo, Análisis de palabras, Mapa mental y Citas se contraen y expanden tocando su título.",
+        "Celular: las solapas se acomodan en dos filas y los botones flotantes ya no tapan el contenido."
       ]
     },
     {
